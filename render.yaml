@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: spesa-smart
+    env: python
+    region: frankfurt
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: FLASK_ENV
+        value: production
+      - key: DATABASE_URL
+        value: sqlite:///instance/spesa_smart.db
+      - key: SCRAPING_TIMEOUT
+        value: 30
+      - key: SCRAPING_RETRY
+        value: 3
+      - key: RATE_LIMIT_DELAY
+        value: 2
+    autoDeploy: true

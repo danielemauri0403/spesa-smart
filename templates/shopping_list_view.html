@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}{{ shopping_list.name }}{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-900">
+        <i class="fas fa-list-ul text-green-600"></i>
+        {{ shopping_list.name }}
+    </h1>
+    <p class="text-gray-600 mt-2">
+        Creata il {{ shopping_list.created_at.strftime('%d/%m/%Y alle %H:%M') }}
+    </p>
+</div>
+
+<div class="bg-white rounded-lg shadow-md p-6">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-xl font-bold">
+            Prodotti ({{ items|length }})
+        </h2>
+
+        <div class="space-x-2">
+            <a href="{{ url_for('shopping.compare_prices', list_id=shopping_list.id) }}" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg inline-block transition">
+                <i class="fas fa-chart-bar mr-2"></i>
+                Confronta Prezzi
+            </a>
+
+            <form method="POST" action="{{ url_for('shopping.delete_list', list_id=shopping_list.id) }}" class="inline" onsubmit="return confirm('Sicuro di voler eliminare questa lista?')">
+                <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="space-y-2">
+        {% for item in items %}
+        <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg">
+            <div>
+                <h3 class="font-semibold text-gray-900">{{ item.product_name }}</h3>
+                <p class="text-sm text-gray-600">
+                    Quantità: {{ item.quantity }} {{ item.unit }}
+                </p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="mt-6">
+    <a href="{{ url_for('shopping.dashboard') }}" class="text-gray-600 hover:text-gray-900">
+        <i class="fas fa-arrow-left mr-2"></i>
+        Torna alla Dashboard
+    </a>
+</div>
+{% endblock %}

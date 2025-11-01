@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-900">
+        <i class="fas fa-home text-green-600"></i>
+        Benvenuto, {{ current_user.name }}!
+    </h1>
+    <p class="text-gray-600 mt-2">Gestisci le tue liste della spesa e risparmia</p>
+</div>
+
+<!-- Quick Actions -->
+<div class="grid md:grid-cols-3 gap-6 mb-8">
+    <a href="{{ url_for('shopping.new_list') }}" class="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white rounded-lg shadow-md p-6 transition transform hover:scale-105">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm opacity-90">Nuova Lista</p>
+                <p class="text-2xl font-bold mt-1">
+                    <i class="fas fa-plus-circle"></i>
+                </p>
+            </div>
+            <i class="fas fa-list-ul text-4xl opacity-50"></i>
+        </div>
+    </a>
+
+    <a href="{{ url_for('accounts.list_accounts') }}" class="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-lg shadow-md p-6 transition transform hover:scale-105">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm opacity-90">Account Collegati</p>
+                <p class="text-2xl font-bold mt-1">{{ accounts|length }}</p>
+            </div>
+            <i class="fas fa-store text-4xl opacity-50"></i>
+        </div>
+    </a>
+
+    <a href="{{ url_for('orders.list_orders') }}" class="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white rounded-lg shadow-md p-6 transition transform hover:scale-105">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm opacity-90">Ordini Totali</p>
+                <p class="text-2xl font-bold mt-1">{{ recent_orders_count }}</p>
+            </div>
+            <i class="fas fa-shopping-bag text-4xl opacity-50"></i>
+        </div>
+    </a>
+</div>
+
+<!-- Recent Lists -->
+<div class="bg-white rounded-lg shadow-md p-6">
+    <h2 class="text-xl font-bold mb-4">
+        <i class="fas fa-clock text-gray-600"></i>
+        Liste Recenti
+    </h2>
+
+    {% if recent_lists %}
+    <div class="space-y-3">
+        {% for list in recent_lists %}
+        <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition">
+            <div class="flex-1">
+                <h3 class="font-semibold text-gray-900">{{ list.name }}</h3>
+                <p class="text-sm text-gray-600">
+                    <i class="fas fa-calendar-alt mr-1"></i>
+                    {{ list.created_at.strftime('%d/%m/%Y %H:%M') }}
+
+                    {% if list.comparison_done %}
+                    <span class="ml-2 text-green-600">
+                        <i class="fas fa-check-circle"></i> Confronto fatto
+                    </span>
+                    {% endif %}
+                </p>
+                <p class="text-sm text-gray-500 mt-1">
+                    {{ list.items.count() }} prodotti
+                </p>
+            </div>
+
+            <div class="flex space-x-2">
+                <a href="{{ url_for('shopping.view_list', list_id=list.id) }}" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm transition">
+                    <i class="fas fa-eye"></i> Vedi
+                </a>
+
+                {% if not list.comparison_done %}
+                <a href="{{ url_for('shopping.compare_prices', list_id=list.id) }}" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm transition">
+                    <i class="fas fa-chart-bar"></i> Confronta
+                </a>
+                {% else %}
+                <a href="{{ url_for('shopping.compare_prices', list_id=list.id) }}" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm transition">
+                    <i class="fas fa-redo"></i> Riconfronta
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-8 text-gray-500">
+        <i class="fas fa-inbox text-4xl mb-3"></i>
+        <p>Nessuna lista creata ancora</p>
+        <a href="{{ url_for('shopping.new_list') }}" class="text-green-600 hover:text-green-700 font-semibold mt-2 inline-block">
+            Crea la tua prima lista →
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Connected Accounts Status -->
+{% if accounts %}
+<div class="mt-8 bg-white rounded-lg shadow-md p-6">
+    <h2 class="text-xl font-bold mb-4">
+        <i class="fas fa-plug text-gray-600"></i>
+        Account Supermercati
+    </h2>
+
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for account in accounts %}
+        <div class="border border-gray-200 rounded-lg p-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-semibold">{{ account.supermarket_name|supermarket_name }}</h3>
+                {% if account.test_status == 'success' %}
+                <span class="text-green-600">
+                    <i class="fas fa-check-circle"></i>
+                </span>
+                {% elif account.test_status == 'failed' %}
+                <span class="text-red-600">
+                    <i class="fas fa-times-circle"></i>
+                </span>
+                {% else %}
+                <span class="text-gray-400">
+                    <i class="fas fa-question-circle"></i>
+                </span>
+                {% endif %}
+            </div>
+            <p class="text-xs text-gray-500 mt-1">
+                {% if account.last_tested_at %}
+                Testato: {{ account.last_tested_at.strftime('%d/%m/%Y') }}
+                {% else %}
+                Mai testato
+                {% endif %}
+            </p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% else %}
+<div class="mt-8 bg-yellow-50 border border-yellow-200 rounded-lg p-6">
+    <h3 class="text-lg font-semibold text-yellow-800 mb-2">
+        <i class="fas fa-exclamation-triangle mr-2"></i>
+        Nessun Account Supermercato Collegato
+    </h3>
+    <p class="text-yellow-700 mb-4">
+        Collega i tuoi account per abilitare l'invio automatico degli ordini
+    </p>
+    <a href="{{ url_for('accounts.list_accounts') }}" class="bg-yellow-600 hover:bg-yellow-700 text-white px-6 py-2 rounded-lg inline-block transition">
+        Configura Account
+    </a>
+</div>
+{% endif %}
+{% endblock %}
