@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paolo Imeri — Configuratore 3D</title>
+
+<!-- === SEZIONE: CDN ESTERNE === -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<style>
+/* === SEZIONE: VARIABILI & RESET === */
+:root{
+  --bg:#0d0a07;
+  --card:#1a1208;
+  --text:#f5e6c8;
+  --gold:#c9a84c;
+  --gold-light:#e8c96a;
+  --border:rgba(201,168,76,0.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Lato',sans-serif;
+  font-weight:300;
+  line-height:1.6;
+  overflow-x:hidden;
+}
+h1,h2,h3,h4{font-family:'Playfair Display',serif;font-weight:600;letter-spacing:.5px}
+button{font-family:'Lato',sans-serif;cursor:pointer}
+a{color:inherit;text-decoration:none}
+
+/* === SEZIONE: SEPARATORI ORNAMENTALI === */
+.ornament{
+  display:flex;align-items:center;justify-content:center;
+  gap:18px;margin:32px auto;max-width:420px;color:var(--gold);
+}
+.ornament::before,.ornament::after{
+  content:"";height:1px;flex:1;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+}
+.ornament span{font-size:18px;color:var(--gold)}
+
+/* === SEZIONE: HEADER === */
+header.site-header{
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 28px;
+  background:rgba(13,10,7,0.92);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border);
+}
+.logo-wrap{display:flex;flex-direction:column;line-height:1.1}
+.logo{font-family:'Playfair Display',serif;font-size:26px;letter-spacing:5px;color:var(--gold);font-weight:700}
+.logo-sub{font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--text);opacity:.7}
+.header-nav{display:flex;gap:10px}
+.header-nav button{
+  background:transparent;border:1px solid var(--border);color:var(--text);
+  padding:8px 16px;border-radius:2px;font-size:13px;letter-spacing:1px;
+  transition:all .4s ease;
+}
+.header-nav button:hover{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+
+/* === SEZIONE: HERO === */
+.hero{
+  text-align:center;padding:70px 20px 50px;
+  background:radial-gradient(ellipse at center,#1a1208 0%,#0d0a07 70%);
+}
+.hero h1{font-size:clamp(34px,6vw,58px);color:var(--gold-light);margin-bottom:14px}
+.hero p{max-width:640px;margin:0 auto 36px;opacity:.85;font-size:17px}
+.hero-actions{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
+.hero-btn{
+  background:linear-gradient(135deg,#1a1208,#241a0c);
+  border:1px solid var(--gold);color:var(--gold-light);
+  padding:18px 34px;font-size:16px;letter-spacing:1px;border-radius:3px;
+  transition:all .4s ease;min-width:230px;
+}
+.hero-btn:hover{background:var(--gold);color:var(--bg);transform:translateY(-3px);box-shadow:0 10px 30px rgba(201,168,76,0.25)}
+
+/* === SEZIONE: LAYOUT SEZIONI === */
+section.block{padding:50px 24px;max-width:1280px;margin:0 auto}
+.section-title{text-align:center;font-size:clamp(28px,4vw,42px);color:var(--gold-light)}
+.section-sub{text-align:center;opacity:.75;margin-top:8px;font-size:15px}
+
+/* === SEZIONE: TAB GALLERIA === */
+.tabs{display:flex;justify-content:center;gap:0;margin:30px 0 26px;flex-wrap:wrap}
+.tab{
+  background:transparent;border:1px solid var(--border);color:var(--text);
+  padding:13px 30px;font-size:15px;letter-spacing:2px;text-transform:uppercase;
+  transition:all .4s ease;
+}
+.tab:first-child{border-radius:3px 0 0 3px}
+.tab:last-child{border-radius:0 3px 3px 0}
+.tab.active{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+
+/* === SEZIONE: CONTROLLI GALLERIA === */
+.gallery-controls{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:30px}
+.search-input{
+  background:var(--card);border:1px solid var(--border);color:var(--text);
+  padding:12px 18px;font-size:14px;border-radius:3px;min-width:280px;
+}
+.search-input:focus{outline:none;border-color:var(--gold)}
+.subcat-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:24px}
+.subcat{
+  background:transparent;border:1px solid var(--border);color:var(--text);opacity:.8;
+  padding:6px 14px;font-size:12px;letter-spacing:1px;border-radius:20px;transition:all .3s ease;
+}
+.subcat.active{background:var(--gold);color:var(--bg);opacity:1;border-color:var(--gold)}
+
+/* === SEZIONE: GRIGLIA CARD === */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.model-card{
+  background:var(--card);border:1px solid var(--border);border-radius:5px;
+  overflow:hidden;transition:all .4s ease;display:flex;flex-direction:column;
+}
+.model-card:hover{border-color:var(--gold);transform:translateY(-4px);box-shadow:0 12px 34px rgba(0,0,0,0.5)}
+.card-canvas{width:100%;height:220px;max-height:220px;background:radial-gradient(ellipse at center,#1a1208,#0d0a07);position:relative}
+.card-canvas canvas{display:block;width:100%!important;height:100%!important}
+.card-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--gold);opacity:.5;font-size:13px;letter-spacing:2px}
+.card-body{padding:16px 18px;flex:1;display:flex;flex-direction:column}
+.card-body h3{font-size:19px;color:var(--gold-light);margin-bottom:5px}
+.card-body .essenza{font-size:13px;opacity:.7;flex:1;margin-bottom:14px}
+.card-btn{
+  background:transparent;border:1px solid var(--gold);color:var(--gold);
+  padding:9px;font-size:13px;letter-spacing:1px;border-radius:3px;transition:all .4s ease;text-transform:uppercase;
+}
+.card-btn:hover{background:var(--gold);color:var(--bg)}
+
+.load-more-wrap{text-align:center;margin-top:36px}
+.load-more{
+  background:transparent;border:1px solid var(--gold);color:var(--gold-light);
+  padding:14px 40px;font-size:14px;letter-spacing:2px;border-radius:3px;transition:all .4s ease;text-transform:uppercase;
+}
+.load-more:hover{background:var(--gold);color:var(--bg)}
+.no-results{text-align:center;opacity:.6;padding:40px;grid-column:1/-1}
+
+/* === SEZIONE: CONFIGURATORE === */
+.config-wrap{display:grid;grid-template-columns:1fr 1.05fr;gap:30px;align-items:start}
+.config-steps{display:flex;flex-direction:column;gap:22px;max-height:80vh;overflow-y:auto;padding-right:8px}
+.config-steps::-webkit-scrollbar{width:8px}
+.config-steps::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.step{background:var(--card);border:1px solid var(--border);border-radius:5px;padding:20px}
+.step h4{font-size:17px;color:var(--gold-light);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.step h4 .num{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--bg);
+  font-family:'Lato';font-size:13px;font-weight:700;
+}
+.opt-row{display:flex;flex-wrap:wrap;gap:10px}
+.opt{
+  background:transparent;border:1px solid var(--border);color:var(--text);
+  padding:10px 16px;font-size:13px;border-radius:3px;transition:all .3s ease;
+}
+.opt:hover{border-color:var(--gold)}
+.opt.active{background:var(--gold);color:var(--bg);border-color:var(--gold);font-weight:700}
+
+.swatch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.swatch{
+  display:flex;align-items:center;gap:9px;background:transparent;border:1px solid var(--border);
+  color:var(--text);padding:8px 10px;border-radius:3px;font-size:12px;transition:all .3s ease;
+}
+.swatch:hover{border-color:var(--gold)}
+.swatch.active{border-color:var(--gold);background:rgba(201,168,76,0.12)}
+.swatch .dot{width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);flex-shrink:0}
+
+.check-row{display:flex;flex-direction:column;gap:9px}
+.check{display:flex;align-items:center;gap:11px;font-size:14px;cursor:pointer;padding:6px;border-radius:3px;transition:all .3s ease}
+.check:hover{background:rgba(201,168,76,0.06)}
+.check input{width:18px;height:18px;accent-color:var(--gold);cursor:pointer}
+
+.field{margin-top:12px}
+.field label{display:block;font-size:13px;opacity:.8;margin-bottom:5px}
+.field input[type=text],.field input[type=email],.field input[type=tel],.field textarea{
+  width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);
+  padding:10px 12px;font-size:14px;border-radius:3px;font-family:'Lato';
+}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--gold)}
+.toggle-line{display:flex;align-items:center;gap:12px}
+
+/* === SEZIONE: PREVIEW CONFIGURATORE === */
+.config-preview{position:sticky;top:90px}
+.preview-canvas-wrap{
+  position:relative;width:100%;height:440px;border:1px solid var(--border);border-radius:5px;
+  overflow:hidden;background:linear-gradient(160deg,#0d0a07,#1a1208);
+}
+.preview-canvas-wrap canvas{display:block;width:100%!important;height:100%!important}
+.floral-overlay{
+  position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  pointer-events:none;font-size:120px;color:rgba(201,168,76,0.45);
+}
+.floral-overlay.on{display:flex}
+.preview-tools{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap}
+.preview-tools button{
+  flex:1;min-width:150px;background:transparent;border:1px solid var(--gold);color:var(--gold-light);
+  padding:11px;font-size:13px;letter-spacing:1px;border-radius:3px;transition:all .4s ease;
+}
+.preview-tools button:hover{background:var(--gold);color:var(--bg)}
+.preview-tools button.active{background:var(--gold);color:var(--bg)}
+
+/* === SEZIONE: RIEPILOGO === */
+.summary{background:var(--card);border:1px solid var(--border);border-radius:5px;padding:22px;margin-top:18px}
+.summary h4{font-size:18px;color:var(--gold-light);margin-bottom:14px}
+.summary-list{list-style:none;font-size:14px}
+.summary-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--border)}
+.summary-list li span:first-child{opacity:.7}
+.summary-list li span:last-child{color:var(--gold-light);text-align:right;font-weight:700}
+.summary-actions{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}
+.btn-primary{
+  flex:1;min-width:170px;background:var(--gold);color:var(--bg);border:none;
+  padding:14px;font-size:14px;letter-spacing:1px;border-radius:3px;font-weight:700;transition:all .4s ease;text-transform:uppercase;
+}
+.btn-primary:hover{background:var(--gold-light);transform:translateY(-2px)}
+.btn-secondary{
+  flex:1;min-width:170px;background:transparent;color:var(--gold-light);border:1px solid var(--gold);
+  padding:14px;font-size:14px;letter-spacing:1px;border-radius:3px;transition:all .4s ease;text-transform:uppercase;
+}
+.btn-secondary:hover{background:rgba(201,168,76,0.12)}
+
+/* === SEZIONE: MODALE === */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.78);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;z-index:100;padding:20px;
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:var(--card);border:1px solid var(--gold);border-radius:6px;
+  max-width:520px;width:100%;padding:34px;position:relative;max-height:92vh;overflow-y:auto;
+}
+.modal h3{font-size:26px;color:var(--gold-light);margin-bottom:6px}
+.modal .modal-sub{opacity:.75;font-size:14px;margin-bottom:18px}
+.modal-close{position:absolute;top:16px;right:20px;background:none;border:none;color:var(--gold);font-size:26px;line-height:1}
+.modal-success{text-align:center;padding:20px 0}
+.modal-success .check-mark{font-size:54px;color:var(--gold)}
+.modal-success h3{margin:14px 0 8px}
+
+/* === SEZIONE: FOOTER === */
+footer.site-footer{
+  text-align:center;padding:34px 20px;border-top:1px solid var(--border);
+  margin-top:40px;font-size:13px;letter-spacing:1px;opacity:.75;
+}
+footer .gold{color:var(--gold)}
+
+.hidden{display:none!important}
+
+/* === SEZIONE: RESPONSIVE === */
+@media(max-width:900px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .config-wrap{grid-template-columns:1fr}
+  .config-preview{position:relative;top:0;order:-1}
+  .config-steps{max-height:none;overflow:visible}
+}
+@media(max-width:560px){
+  .grid{grid-template-columns:1fr}
+  header.site-header{flex-direction:column;gap:10px}
+  .header-nav{width:100%;justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<!-- === SEZIONE: HEADER === -->
+<header class="site-header">
+  <div class="logo-wrap">
+    <span class="logo">PAOLO IMERI</span>
+    <span class="logo-sub">Configuratore 3D</span>
+  </div>
+  <nav class="header-nav">
+    <button onclick="goTo('gallery-section')">Galleria</button>
+    <button onclick="goTo('config-section')">Configuratore</button>
+  </nav>
+</header>
+
+<!-- === SEZIONE: HERO === -->
+<div class="hero">
+  <h1>Alta Artigianato Funerario</h1>
+  <p>Cofani funebri e urne cinerarie in legno pregiato, lavorati a mano in Italia. Esplora i nostri modelli in 3D o crea la tua composizione personalizzata.</p>
+  <div class="hero-actions">
+    <button class="hero-btn" onclick="goTo('gallery-section')">🔍 Esplora i Nostri Modelli</button>
+    <button class="hero-btn" onclick="goTo('config-section')">✏️ Crea il Tuo</button>
+  </div>
+  <div class="ornament"><span>✦</span></div>
+</div>
+
+<!-- === SEZIONE: GALLERIA 3D === -->
+<section class="block" id="gallery-section">
+  <h2 class="section-title">I Nostri Modelli</h2>
+  <p class="section-sub">Visualizzazione tridimensionale interattiva del catalogo — ruota con il mouse o il dito</p>
+
+  <div class="tabs">
+    <button class="tab active" data-cat="cofani" onclick="switchCat('cofani')">Cofani Funebri</button>
+    <button class="tab" data-cat="urne" onclick="switchCat('urne')">Urne Cinerarie</button>
+  </div>
+
+  <div class="gallery-controls">
+    <input type="text" class="search-input" id="searchInput" placeholder="🔍 Cerca un modello per nome..." oninput="onSearch(this.value)">
+  </div>
+
+  <div class="subcat-bar" id="subcatBar"></div>
+
+  <div class="grid" id="galleryGrid"></div>
+
+  <div class="load-more-wrap">
+    <button class="load-more" id="loadMoreBtn" onclick="loadMore()">Carica altri</button>
+  </div>
+</section>
+
+<div class="ornament"><span>★</span></div>
+
+<!-- === SEZIONE: CONFIGURATORE === -->
+<section class="block" id="config-section">
+  <h2 class="section-title">Configuratore Personalizzato</h2>
+  <p class="section-sub">Personalizza ogni dettaglio e osserva l'anteprima 3D in tempo reale</p>
+
+  <div class="config-wrap" style="margin-top:34px">
+    <!-- Pannello step -->
+    <div class="config-steps">
+
+      <!-- STEP 1 -->
+      <div class="step">
+        <h4><span class="num">1</span> Tipo Prodotto</h4>
+        <div class="opt-row" id="stepType">
+          <button class="opt active" data-val="cofano" onclick="setType('cofano',this)">⚰ Cofano Funebre</button>
+          <button class="opt" data-val="urna" onclick="setType('urna',this)">🏺 Urna Cineraria</button>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="step">
+        <h4><span class="num">2</span> Forma</h4>
+        <div class="opt-row" id="stepShape"></div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="step">
+        <h4><span class="num">3</span> Essenza del Legno</h4>
+        <div class="swatch-grid" id="stepWood"></div>
+      </div>
+
+      <!-- STEP 4 -->
+      <div class="step">
+        <h4><span class="num">4</span> Finitura Superficiale</h4>
+        <div class="opt-row" id="stepFinish"></div>
+      </div>
+
+      <!-- STEP 5 -->
+      <div class="step">
+        <h4><span class="num">5</span> Decorazioni / Intarsiature</h4>
+        <div class="check-row" id="stepDecor"></div>
+      </div>
+
+      <!-- STEP 6 -->
+      <div class="step">
+        <h4><span class="num">6</span> Accessori</h4>
+        <div class="field">
+          <label>Maniglie</label>
+          <div class="opt-row" id="stepHandles"></div>
+        </div>
+        <div class="field" id="interiorField">
+          <label>Interno (solo cofano)</label>
+          <div class="opt-row" id="stepInterior"></div>
+        </div>
+        <div class="field">
+          <label class="toggle-line"><input type="checkbox" id="plaqueToggle" onchange="togglePlaque(this.checked)"> Placca nominativa</label>
+          <input type="text" id="plaqueText" placeholder="Testo della placca..." oninput="updatePlaqueText(this.value)" disabled style="margin-top:8px">
+        </div>
+      </div>
+    </div>
+
+    <!-- Pannello preview -->
+    <div class="config-preview">
+      <div class="preview-canvas-wrap" id="previewWrap">
+        <div class="floral-overlay" id="floralOverlay">✿</div>
+      </div>
+      <div class="preview-tools">
+        <button id="autoRotBtn" class="active" onclick="toggleAutoRotate()">⟳ Rotazione auto</button>
+        <button onclick="downloadScreenshot()">⬇ Scarica Screenshot</button>
+      </div>
+
+      <!-- Riepilogo -->
+      <div class="summary">
+        <h4>Riepilogo Configurazione</h4>
+        <ul class="summary-list" id="summaryList"></ul>
+        <div class="summary-actions">
+          <button class="btn-primary" onclick="openModal()">Richiedi Preventivo</button>
+          <button class="btn-secondary" onclick="downloadScreenshot()">Scarica Configurazione</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- === SEZIONE: FOOTER === -->
+<footer class="site-footer">
+  © Paolo Imeri – <span class="gold">Art Funeral Italy</span> | paoloimeri.com
+</footer>
+
+<!-- === SEZIONE: MODALE PREVENTIVO === -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div id="modalForm">
+      <h3>Richiedi un Preventivo</h3>
+      <p class="modal-sub">Compila il modulo: il nostro team ti contatterà con un preventivo dedicato.</p>
+      <div class="field"><label>Nome e Cognome</label><input type="text" id="fName"></div>
+      <div class="field"><label>Email</label><input type="email" id="fEmail"></div>
+      <div class="field"><label>Telefono</label><input type="tel" id="fPhone"></div>
+      <div class="field"><label>Messaggio / Note aggiuntive</label><textarea id="fMsg" rows="3"></textarea></div>
+      <div class="summary-actions"><button class="btn-primary" onclick="submitForm()">Invia Richiesta</button></div>
+    </div>
+    <div id="modalSuccess" class="modal-success hidden">
+      <div class="check-mark">✦</div>
+      <h3>Grazie!</h3>
+      <p>Sarete contattati entro 24 ore.</p>
+      <div class="summary-actions" style="margin-top:20px"><button class="btn-secondary" onclick="closeModal()">Chiudi</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   PAOLO IMERI — CONFIGURATORE 3D
+   Tutto vanilla JS + Three.js r128
+   ============================================================ */
+
+// === SEZIONE: DATI MODELLI ===
+const COFANI = [
+  {n:"Van Gogh Piccolo Principe", c:0x5c3a1e, d:"Texture noce scuro"},
+  {n:"23 Duomo", c:0x3d1f0d, d:"Mogano scuro lucido", rough:0.3},
+  {n:"Elata Afrormosia", c:0x8B5E3C, d:"Legno medio caldo"},
+  {n:"Ornata", c:0x6B3A2A, d:"Ciliegio classico"},
+  {n:"Magnifica Lily", c:0x4a2c0a, d:"Noce con finiture chiare"},
+  {n:"Teak Aquarama", c:0x7a5230, d:"Teak chiaro con venature"},
+  {n:"Foglie Olivo", c:0x5a7a3a, d:"Verde oliva naturale"},
+  {n:"Firenze Natural", c:0x9a7040, d:"Rovere naturale chiaro"},
+  {n:"Caravaggio Oro", c:0x2a1a08, d:"Scuro con rifinitura oro", metal:0.4},
+  {n:"Caravaggio Rosso", c:0x8B1A1A, d:"Bordeaux profondo"},
+  {n:"Caravaggio Blu Natural", c:0x1a2a4a, d:"Blu notte su legno"},
+  {n:"Caravaggio Blu LAQ", c:0x0d1a33, d:"Blu laccato brillante", rough:0.2},
+  {n:"Magnifica Leo", c:0x1a0d00, d:"Quasi nero"},
+  {n:"Milano Noce Massello", c:0x5c3800, d:"Noce massello classico"},
+  {n:"Milano Losanga", c:0x4a3010, d:"Losanga intarsiata"},
+  {n:"Michelangelo", c:0x5c3800, d:"Noce sobrio elegante"},
+  {n:"Boulle", c:0x1a0d00, d:"Nero con intarsi", metal:0.3},
+  {n:"Scacchiera Ice", c:0xe8e8e8, d:"Bianco ghiaccio", rough:0.3},
+  {n:"Scacchiera Graphite", c:0x3a3a3a, d:"Grigio grafite"},
+  {n:"Scacchiera Vulcan Edition", c:0x1a1a1a, d:"Nero vulcano"},
+  {n:"Stardust", c:0x2a2a4a, d:"Blu notte con scintille", metal:0.5},
+];
+
+const URNE = [
+  {n:"Arte Rosa dei venti Noce", c:0x5c3800, g:"Arte"},
+  {n:"Arte Stardust", c:0x2a2a4a, g:"Arte", metal:0.5},
+  {n:"Arte Urna Caravaggio Blu", c:0x1a2a4a, g:"Arte"},
+  {n:"Arte Caravaggio Artico", c:0xc8d8e8, g:"Arte"},
+  {n:"Arte Metrik Cipresso Quercia", c:0x6B7c3A, g:"Arte"},
+  {n:"Columbarium Pisa Arlecchino", c:0x6a3a5a, g:"Columbarium", multi:true},
+  {n:"Columbarium Pisa Blu", c:0x1a3a6a, g:"Columbarium"},
+  {n:"Columbarium Pisa Erica", c:0x7a3a6a, g:"Columbarium"},
+  {n:"Columbarium Pisa Oleandro", c:0x5a2a6a, g:"Columbarium"},
+  {n:"Columbarium Pisa Olivo", c:0x4a6a2a, g:"Columbarium"},
+  {n:"Columbarium Pisa Mazzo dei fiori", c:0x6a3a5a, g:"Columbarium"},
+  {n:"Columbarium Girandola Vavona", c:0x8B3a2a, g:"Columbarium"},
+  {n:"Columbarium Girandola Madrona", c:0x7a4a3a, g:"Columbarium"},
+  {n:"Columbarium Pisa Noce Rovere", c:0x5c3800, g:"Columbarium"},
+  {n:"Columbarium Pisa Soffio Marrone", c:0x5a3a2a, g:"Columbarium"},
+  {n:"Columbarium Pisa Soffio Grigio", c:0x6a6a6a, g:"Columbarium"},
+  {n:"Columbarium Arlecchino", c:0x6a3a5a, g:"Columbarium", multi:true},
+  {n:"Columbarium Rosa dei Venti Olivo", c:0x5a7a3a, g:"Columbarium"},
+  {n:"Columbarium Venezia Bauhaus", c:0x8a7a5a, g:"Columbarium"},
+  {n:"Columbarium Stella Aquarama", c:0x7a5230, g:"Columbarium"},
+  {n:"Columbarium Olivo Openpored", c:0x6a8a4a, g:"Columbarium"},
+  {n:"Columbarium Calla Bianca", c:0xe8e0d0, g:"Columbarium"},
+  {n:"Columbarium Calla Viola", c:0x5a3a7a, g:"Columbarium"},
+  {n:"Columbarium Venezia Noce Rovere", c:0x5c3800, g:"Columbarium"},
+  {n:"Columbarium Scacchiera Artico", c:0xd8e0e8, g:"Columbarium"},
+  {n:"Columbarium Scacchiera Quarzo", c:0xc8c0b0, g:"Columbarium"},
+  {n:"Columbarium Michelangelo Merisi", c:0x3a2a1a, g:"Columbarium"},
+  {n:"Pisa Erica", c:0x7a3a6a, g:"Pisa"},
+  {n:"Pisa Blu", c:0x1a3a6a, g:"Pisa"},
+  {n:"Pisa Noce Palisandro", c:0x4a2a0a, g:"Pisa"},
+  {n:"Pisa Viola", c:0x4a2a6a, g:"Pisa"},
+  {n:"Pisa Rosso", c:0x8B1A1A, g:"Pisa"},
+  {n:"Pisa Carvalho", c:0x8a6a4a, g:"Pisa"},
+  {n:"Pisa Alpha & Omega", c:0x3a2a1a, g:"Pisa"},
+  {n:"Pisa Aquarama Teak", c:0x7a5230, g:"Pisa"},
+  {n:"Pisa RV Olivo", c:0x5a7a3a, g:"Pisa"},
+  {n:"Pisa RV Mirto", c:0x4a6a3a, g:"Pisa"},
+  {n:"Pisa Arlecchino", c:0x6a3a5a, g:"Pisa", multi:true},
+  {n:"Roma RV Noce", c:0x5c3800, g:"Roma"},
+  {n:"Roma RV Olivo", c:0x5a7a3a, g:"Roma"},
+  {n:"Roma Aquarama Teak", c:0x7a5230, g:"Roma"},
+  {n:"Scrigno Firenze Amaranto", c:0x7a1a3a, g:"Scrigno"},
+  {n:"Scrigno Firenze Ebano", c:0x1a0a00, g:"Scrigno"},
+  {n:"Scrigno Leonardo da Vinci Ottone", c:0x4a3800, g:"Scrigno", metal:0.4},
+  {n:"Scrigno Compass", c:0x3a2a1a, g:"Scrigno"},
+  {n:"Scrigno Michelangelo Merisi Mogano", c:0x3d1f0d, g:"Scrigno"},
+  {n:"Essential Eucalyptus Rossa", c:0x8B2a1a, g:"Essential"},
+  {n:"Essential Erica", c:0x7a3a6a, g:"Essential"},
+  {n:"Essential Carvalho", c:0x8a6a4a, g:"Essential"},
+  {n:"Rosa dei venti Olivo", c:0x5a7a3a, g:"Altre"},
+  {n:"Arlecchino", c:0x6a3a5a, g:"Altre", multi:true},
+  {n:"Scacchiera Blu", c:0x1a3a6a, g:"Altre"},
+  {n:"Scacchiera Erica", c:0x7a3a6a, g:"Altre"},
+  {n:"Scacchiera Grafite", c:0x3a3a3a, g:"Altre"},
+  {n:"Scacchiera Nocciolo", c:0x6a5a3a, g:"Altre"},
+  {n:"Venezia Erica", c:0x7a3a6a, g:"Venezia"},
+  {n:"Venezia Acero Mogano", c:0x6a3a2a, g:"Venezia"},
+  {n:"Venezia Rossa", c:0x8B1A1A, g:"Venezia"},
+  {n:"Venezia Wengè", c:0x1a0d00, g:"Venezia"},
+  {n:"Columbarium Rossa", c:0x8B1A1A, g:"Columbarium"},
+  {n:"Columbarium Verde", c:0x2a5a2a, g:"Columbarium"},
+  {n:"Columbarium Carvalho", c:0x8a6a4a, g:"Columbarium"},
+  {n:"Memoria", c:0x5c3800, g:"Memoria"},
+  {n:"Memoria Quarzo Scacchiera", c:0xc8c0b0, g:"Memoria"},
+  {n:"Memoria Arlecchino", c:0x6a3a5a, g:"Memoria", multi:true},
+  {n:"Memoria Noce Scacchiera", c:0x5c3800, g:"Memoria"},
+  {n:"Scrigno Caravaggio Artico", c:0xc8d8e8, g:"Scrigno"},
+  {n:"Scrigno Caravaggio Blu", c:0x1a2a4a, g:"Scrigno"},
+  {n:"Scrigno Caravaggio Cacao", c:0x5a3a1a, g:"Scrigno"},
+  {n:"Scrigno Caravaggio Oro", c:0x3a2800, g:"Scrigno", metal:0.4},
+  {n:"Memoria Olivo", c:0x5a7a3a, g:"Memoria"},
+  {n:"Fenice", c:0x8B3a1a, g:"Altre"},
+  {n:"Elica Noce Rovere", c:0x5c3800, g:"Altre"},
+  {n:"Scrigno Game", c:0x1a1a1a, g:"Scrigno"},
+];
+
+// === SEZIONE: OPZIONI CONFIGURATORE ===
+const SHAPES = {
+  cofano:[
+    {v:"classico", l:"Classico Italiano"},
+    {v:"americano", l:"Americano"},
+    {v:"europeo", l:"Europeo"},
+    {v:"moderno", l:"Moderno"},
+  ],
+  urna:[
+    {v:"cilindrica", l:"Cilindrica classica"},
+    {v:"ottagonale", l:"Ottagonale"},
+    {v:"cubo", l:"Rettangolare / Cubo"},
+    {v:"libro", l:"A libro"},
+  ]
+};
+const WOODS = [
+  {l:"Noce Italiano", c:0x5c3800},
+  {l:"Rovere", c:0x8B6914},
+  {l:"Ciliegio", c:0x6B1A1A},
+  {l:"Mogano", c:0x3d1f0d},
+  {l:"Teak", c:0x7a5230},
+  {l:"Olivo", c:0x5a7a3a},
+  {l:"Ebano", c:0x1a0800},
+  {l:"Pino", c:0xc8a05a},
+  {l:"Acero", c:0xd4a857},
+  {l:"Wengè", c:0x2a1a0a},
+];
+const FINISHES = [
+  {v:"naturale", l:"Naturale opaco", rough:0.8, metal:0.05},
+  {v:"lucidato", l:"Lucidato", rough:0.2, metal:0.1},
+  {v:"laccobianco", l:"Laccato bianco", rough:0.15, metal:0.05, color:0xf0ebe0},
+  {v:"laccnero", l:"Laccato nero", rough:0.1, metal:0.05, color:0x0a0a0a},
+  {v:"oroant", l:"Oro anticato", rough:0.4, metal:0.5, color:0x8B6914},
+  {v:"tintoscuro", l:"Tinto scuro", rough:0.7, metal:0.05, color:0x1a0d00},
+];
+const DECORS = [
+  {v:"croce", l:"Croce in rilievo"},
+  {v:"bordo", l:"Bordo dorato"},
+  {v:"floreali", l:"Motivi floreali"},
+  {v:"intarsio", l:"Intarsio geometrico"},
+  {v:"placca", l:"Placca commemorativa"},
+];
+const HANDLES = [
+  {v:"bronzo", l:"Bronzo classico", c:0x8a5a2a},
+  {v:"acciaio", l:"Acciaio moderno", c:0xb8bcc0},
+  {v:"oro", l:"Oro", c:0xc9a84c},
+  {v:"nessuna", l:"Nessuna", c:null},
+];
+const INTERIORS = [
+  {v:"velluto", l:"Velluto bordeaux"},
+  {v:"seta", l:"Seta bianca"},
+  {v:"lino", l:"Lino naturale"},
+];
+
+// === SEZIONE: ILLUMINAZIONE SCENA (helper condiviso) ===
+function addLights(scene){
+  scene.add(new THREE.AmbientLight(0xfff8e7, 0.4));
+  const dir = new THREE.DirectionalLight(0xffd700, 1.2);
+  dir.position.set(5, 6, 4);
+  scene.add(dir);
+  const bounce = new THREE.DirectionalLight(0x4a3000, 0.3);
+  bounce.position.set(-5, -3, -4);
+  scene.add(bounce);
+}
+
+// === SEZIONE: GEOMETRIA COFANO ===
+// Costruisce un gruppo cofano. opts: {color, rough, metal, shape, handleColor, decors[], plaqueText}
+function buildCofano(opts){
+  const group = new THREE.Group();
+  const o = opts || {};
+  const shape = o.shape || "classico";
+  const mat = new THREE.MeshStandardMaterial({
+    color: o.color!=null?o.color:0x5c3800,
+    roughness: o.rough!=null?o.rough:0.7,
+    metalness: o.metal!=null?o.metal:0.1
+  });
+
+  // Corpo: BoxGeometry 2.0 x 0.55 x 0.9 con taper trapezoidale
+  let len=2.0, h=0.55, w=0.9, footTaper=0.85, shoulderTaper=1.0;
+  if(shape==="americano"){ w=1.05; footTaper=0.95; shoulderTaper=1.0; }
+  else if(shape==="europeo"){ footTaper=1.0; }      // rettangolare
+  else if(shape==="moderno"){ h=0.5; footTaper=0.92; }  // smussato/minimal
+
+  const bodyGeo = new THREE.BoxGeometry(len, h, w, 1, 1, 1);
+  // Taper: i vertici al "piede" (x<0) riducono la larghezza z
+  const pos = bodyGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i);
+    if(x<0){ pos.setZ(i, pos.getZ(i)*footTaper); }
+    else { pos.setZ(i, pos.getZ(i)*shoulderTaper); }
+  }
+  pos.needsUpdate=true; bodyGeo.computeVertexNormals();
+  const body=new THREE.Mesh(bodyGeo, mat);
+  group.add(body);
+
+  // Coperchio bombato: cilindro appiattito (curvatura) per classico/americano, box per europeo/moderno
+  let lid;
+  if(shape==="europeo"||shape==="moderno"){
+    lid = new THREE.Mesh(new THREE.BoxGeometry(len*0.99, 0.1, w*0.99), mat);
+  } else {
+    const lidGeo = new THREE.CylinderGeometry(w*0.52, w*0.52, len*0.97, 16, 1, false, 0, Math.PI);
+    lid = new THREE.Mesh(lidGeo, mat);
+    lid.rotation.z = Math.PI/2;
+    lid.scale.y = 0.42; // appiattito
+  }
+  lid.position.y = h/2 + 0.04;
+  group.add(lid);
+
+  // Maniglie: 4 box dorati (2 per lato)
+  const hMat = new THREE.MeshStandardMaterial({
+    color: o.handleColor!=null?o.handleColor:0x8a5a2a, metalness:0.7, roughness:0.3
+  });
+  if(o.handleColor!==null || o.handleColor===undefined){
+    const hx=[-0.5,0.5];
+    const hz=w*0.52;
+    hx.forEach(x=>{
+      [hz,-hz].forEach(z=>{
+        const handle=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.06,0.06), hMat);
+        handle.position.set(x,0,z);
+        group.add(handle);
+      });
+    });
+  }
+
+  applyDecors(group, o, "cofano", mat, {len,h,w});
+  group.userData.body = body;
+  group.userData.mat = mat;
+  return group;
+}
+
+// === SEZIONE: GEOMETRIA URNA ===
+function buildUrna(opts){
+  const group = new THREE.Group();
+  const o = opts || {};
+  const shape = o.shape || "cilindrica";
+  const mat = new THREE.MeshStandardMaterial({
+    color: o.color!=null?o.color:0x5c3800,
+    roughness: o.rough!=null?o.rough:0.7,
+    metalness: o.metal!=null?o.metal:0.1
+  });
+
+  let body, lid, dims={len:0.8,h:0.9,w:0.8};
+  if(shape==="cubo"){
+    body=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.9,0.8), mat);
+    lid=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.12,0.7), mat);
+  } else if(shape==="libro"){
+    body=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.85,0.95), mat);
+    lid=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.1,0.9), mat);
+    dims={len:0.55,h:0.85,w:0.95};
+  } else {
+    const seg = shape==="ottagonale"?8:24;
+    body=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.4,0.9,seg), mat);
+    lid=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.35,0.12,seg), mat);
+  }
+  group.add(body);
+  lid.position.y = 0.51;
+  group.add(lid);
+
+  // Manopola sferica
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(0.07,16,16), mat);
+  knob.position.y = 0.6;
+  group.add(knob);
+
+  applyDecors(group, o, "urna", mat, dims);
+  group.userData.body = body;
+  group.userData.mat = mat;
+  return group;
+}
+
+// === SEZIONE: DECORAZIONI ===
+function applyDecors(group, o, type, baseMat, dims){
+  const decors = o.decors || [];
+  const top = type==="cofano" ? dims.h/2+0.12 : 0.46;
+
+  // Croce in rilievo (colore base +20% luminosità)
+  if(decors.includes("croce")){
+    const col=new THREE.Color(baseMat.color.getHex());
+    col.offsetHSL(0,0,0.2);
+    const cMat=new THREE.MeshStandardMaterial({color:col, roughness:0.5, metalness:0.1});
+    const v=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.4,0.02), cMat);
+    const hbar=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.06,0.02), cMat);
+    const z = type==="cofano"? dims.w*0.52+0.02 : 0;
+    if(type==="cofano"){
+      v.position.set(0,top,0); hbar.position.set(0,top+0.06,0);
+      v.rotation.x=-Math.PI/2; hbar.rotation.x=-Math.PI/2;
+      v.position.y=top; hbar.position.y=top;
+      v.position.z=0; hbar.position.z=0;
+    } else {
+      v.position.set(0,0.1,0.41); hbar.position.set(0,0.16,0.41);
+    }
+    group.add(v); group.add(hbar);
+  }
+
+  // Bordo dorato
+  if(decors.includes("bordo")){
+    const gMat=new THREE.MeshStandardMaterial({color:0xc9a84c, metalness:0.8, roughness:0.3});
+    if(type==="cofano"){
+      [dims.w*0.5, -dims.w*0.5].forEach(z=>{
+        const strip=new THREE.Mesh(new THREE.BoxGeometry(dims.len*0.98,0.04,0.02), gMat);
+        strip.position.set(0,0,z);
+        group.add(strip);
+      });
+    } else {
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(0.4,0.02,8,24), gMat);
+      ring.rotation.x=Math.PI/2; ring.position.y=-0.2;
+      group.add(ring);
+    }
+  }
+
+  // Intarsio geometrico: pattern di piccoli cubi
+  if(decors.includes("intarsio")){
+    const col=new THREE.Color(baseMat.color.getHex()); col.offsetHSL(0,0,0.15);
+    const iMat=new THREE.MeshStandardMaterial({color:col, roughness:0.4, metalness:0.2});
+    const yTop = type==="cofano"? top : 0.46;
+    for(let i=-2;i<=2;i++){
+      const cube=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.07,0.07), iMat);
+      if(type==="cofano"){ cube.position.set(i*0.3, dims.h/2+0.02, 0.0); }
+      else { cube.position.set(i*0.12, 0.0, 0.41); }
+      group.add(cube);
+    }
+  }
+
+  // Placca commemorativa (argento sul fronte)
+  if(decors.includes("placca")){
+    const sMat=new THREE.MeshStandardMaterial({color:0xcfcfcf, metalness:0.6, roughness:0.3});
+    if(type==="cofano"){
+      const plaque=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.16,0.02), sMat);
+      plaque.position.set(0,0,dims.w*0.52+0.01);
+      group.add(plaque);
+    } else {
+      const plaque=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.12,0.02), sMat);
+      plaque.position.set(0,0,0.41);
+      group.add(plaque);
+    }
+  }
+
+  // Placca nominativa con testo (CanvasTexture)
+  if(o.plaqueText){
+    const tex = makeTextTexture(o.plaqueText);
+    const tMat=new THREE.MeshStandardMaterial({map:tex, metalness:0.4, roughness:0.4});
+    const z = type==="cofano"? dims.w*0.52+0.015 : 0.42;
+    const plaque=new THREE.Mesh(new THREE.PlaneGeometry(0.55,0.18), tMat);
+    plaque.position.set(0, type==="cofano"?-0.1:0.0, z);
+    group.add(plaque);
+  }
+}
+
+// === SEZIONE: TEXTURE TESTO (placca nominativa) ===
+function makeTextTexture(text){
+  const cv=document.createElement('canvas');
+  cv.width=512; cv.height=160;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle="#c8c8c8"; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle="#888"; ctx.lineWidth=8; ctx.strokeRect(6,6,cv.width-12,cv.height-12);
+  ctx.fillStyle="#1a1a1a";
+  ctx.font="bold 52px 'Playfair Display', serif";
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillText(text.substring(0,22), cv.width/2, cv.height/2);
+  const tex=new THREE.CanvasTexture(cv);
+  tex.needsUpdate=true;
+  return tex;
+}
+
+// ============================================================
+// === SEZIONE: GALLERIA 3D ===
+// ============================================================
+let currentCat="cofani";
+let currentSubcat="all";
+let searchTerm="";
+let visibleCount=12;
+const PAGE=12;
+const activeViewers=[]; // {renderer, scene, controls, obj, hovering, raf}
+
+function getFilteredList(){
+  let list = currentCat==="cofani"? COFANI : URNE;
+  if(currentCat==="urne" && currentSubcat!=="all"){
+    list = list.filter(m=> (m.g||"Altre")===currentSubcat);
+  }
+  if(searchTerm){
+    const t=searchTerm.toLowerCase();
+    list = list.filter(m=> m.n.toLowerCase().includes(t));
+  }
+  return list;
+}
+
+function renderSubcatBar(){
+  const bar=document.getElementById('subcatBar');
+  if(currentCat!=="urne"){ bar.innerHTML=""; return; }
+  const groups=["Arte","Columbarium","Pisa","Roma","Scrigno","Essential","Memoria","Venezia","Altre"];
+  let html=`<button class="subcat ${currentSubcat==='all'?'active':''}" onclick="setSubcat('all')">Tutte</button>`;
+  groups.forEach(g=>{
+    html+=`<button class="subcat ${currentSubcat===g?'active':''}" onclick="setSubcat('${g}')">${g}</button>`;
+  });
+  bar.innerHTML=html;
+}
+
+function setSubcat(g){ currentSubcat=g; visibleCount=PAGE; renderSubcatBar(); renderGallery(); }
+
+function switchCat(cat){
+  currentCat=cat; currentSubcat="all"; visibleCount=PAGE;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.cat===cat));
+  renderSubcatBar();
+  renderGallery();
+}
+
+function onSearch(v){ searchTerm=v; visibleCount=PAGE; renderGallery(); }
+
+function disposeViewers(){
+  while(activeViewers.length){
+    const v=activeViewers.pop();
+    if(v.raf) cancelAnimationFrame(v.raf);
+    if(v.renderer){ v.renderer.dispose(); if(v.renderer.domElement.parentNode) v.renderer.domElement.parentNode.removeChild(v.renderer.domElement); }
+  }
+}
+
+function renderGallery(){
+  disposeViewers();
+  const grid=document.getElementById('galleryGrid');
+  const list=getFilteredList();
+  const slice=list.slice(0, visibleCount);
+  if(slice.length===0){
+    grid.innerHTML=`<div class="no-results">Nessun modello trovato.</div>`;
+    document.getElementById('loadMoreBtn').classList.add('hidden');
+    return;
+  }
+  grid.innerHTML="";
+  slice.forEach((m,idx)=>{
+    const card=document.createElement('div');
+    card.className="model-card";
+    const isUrna = currentCat==="urne";
+    card.innerHTML=`
+      <div class="card-canvas" data-idx="${idx}">
+        <div class="card-loading">caricamento…</div>
+      </div>
+      <div class="card-body">
+        <h3>${m.n}</h3>
+        <div class="essenza">${m.d || m.g || (isUrna?"Urna cineraria":"Cofano funebre")}</div>
+        <button class="card-btn" onclick='personalizza(${JSON.stringify(m).replace(/'/g,"&#39;")}, ${isUrna})'>Personalizza</button>
+      </div>`;
+    grid.appendChild(card);
+    observeCard(card.querySelector('.card-canvas'), m, isUrna);
+  });
+
+  document.getElementById('loadMoreBtn').classList.toggle('hidden', visibleCount>=list.length);
+}
+
+// Lazy canvas: crea il renderer solo quando la card entra nel viewport
+const cardObserver = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting && !e.target.dataset.init){
+      e.target.dataset.init="1";
+      createCardViewer(e.target, JSON.parse(e.target.dataset.model), e.target.dataset.urna==="1");
+      cardObserver.unobserve(e.target);
+    }
+  });
+},{rootMargin:"120px"});
+
+function observeCard(el, model, isUrna){
+  el.dataset.model=JSON.stringify(model);
+  el.dataset.urna=isUrna?"1":"0";
+  cardObserver.observe(el);
+}
+
+function createCardViewer(container, model, isUrna){
+  const w=container.clientWidth, h=220;
+  const scene=new THREE.Scene();
+  addLights(scene);
+  const camera=new THREE.PerspectiveCamera(40, w/h, 0.1, 100);
+  camera.position.set(2.4, 1.6, 2.8);
+  const renderer=new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(w,h);
+  const loading=container.querySelector('.card-loading');
+  if(loading) loading.remove();
+  container.appendChild(renderer.domElement);
+
+  const opts={color:model.c, rough:model.rough, metal:model.metal};
+  const obj = isUrna? buildUrna(opts) : buildCofano(opts);
+  // Modelli "multi": alterna colori sulle parti
+  if(model.multi){
+    const palette=[0x8B1A1A,0x1a3a6a,0x5a7a3a,0xc9a84c,0x5a2a6a];
+    let k=0;
+    obj.traverse(ch=>{ if(ch.isMesh){ ch.material=ch.material.clone(); ch.material.color.setHex(palette[k%palette.length]); k++; } });
+  }
+  scene.add(obj);
+
+  const controls=new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableZoom=false; controls.enablePan=false;
+  controls.enableDamping=true;
+
+  const viewer={renderer,scene,controls,obj,hovering:false,raf:null};
+  activeViewers.push(viewer);
+
+  container.addEventListener('mouseenter', ()=>viewer.hovering=true);
+  container.addEventListener('mouseleave', ()=>viewer.hovering=false);
+  container.addEventListener('touchstart', ()=>viewer.hovering=true, {passive:true});
+
+  function loop(){
+    viewer.raf=requestAnimationFrame(loop);
+    if(!viewer.hovering){ obj.rotation.y += 0.005; }
+    controls.update();
+    renderer.render(scene,camera);
+  }
+  loop();
+}
+
+function loadMore(){ visibleCount+=PAGE; renderGallery(); }
+
+function personalizza(model, isUrna){
+  // Precompila il configuratore dal modello scelto
+  setType(isUrna?"urna":"cofano");
+  document.querySelectorAll('#stepType .opt').forEach(b=>b.classList.toggle('active', b.dataset.val===(isUrna?"urna":"cofano")));
+  state.color = model.c;
+  state.metal = model.metal!=null?model.metal:0.1;
+  state.rough = model.rough!=null?model.rough:0.7;
+  rebuildPreview();
+  refreshWoodActive();
+  goTo('config-section');
+}
+
+// ============================================================
+// === SEZIONE: CONFIGURATORE — STATO ===
+// ============================================================
+const state = {
+  type:"cofano",
+  shape:"classico",
+  color:0x5c3800, woodLabel:"Noce Italiano",
+  finish:"naturale", finishLabel:"Naturale opaco",
+  rough:0.8, metal:0.05,
+  decors:[],
+  handleColor:0x8a5a2a, handleLabel:"Bronzo classico",
+  interior:"velluto", interiorLabel:"Velluto bordeaux",
+  plaqueOn:false, plaqueText:""
+};
+
+// === SEZIONE: COSTRUZIONE UI STEP ===
+function buildStepUI(){
+  // Forma
+  const shapeBox=document.getElementById('stepShape');
+  shapeBox.innerHTML="";
+  SHAPES[state.type].forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.className="opt"+((i===0)?" active":"");
+    b.textContent=s.l; b.dataset.val=s.v;
+    b.onclick=()=>{ state.shape=s.v; setActive(shapeBox,b); rebuildPreview(); updateSummary(); };
+    shapeBox.appendChild(b);
+  });
+  state.shape=SHAPES[state.type][0].v;
+
+  // Essenza legno
+  const woodBox=document.getElementById('stepWood');
+  woodBox.innerHTML="";
+  WOODS.forEach(w=>{
+    const b=document.createElement('button');
+    b.className="swatch"+(w.c===state.color?" active":"");
+    b.dataset.color=w.c;
+    b.innerHTML=`<span class="dot" style="background:#${w.c.toString(16).padStart(6,'0')}"></span>${w.l}`;
+    b.onclick=()=>{ state.color=w.c; state.woodLabel=w.l; refreshWoodActive(); rebuildPreview(); updateSummary(); };
+    woodBox.appendChild(b);
+  });
+
+  // Finitura
+  const finBox=document.getElementById('stepFinish');
+  finBox.innerHTML="";
+  FINISHES.forEach((f,i)=>{
+    const b=document.createElement('button');
+    b.className="opt"+(f.v===state.finish?" active":"");
+    b.textContent=f.l; b.dataset.val=f.v;
+    b.onclick=()=>{ applyFinish(f); setActive(finBox,b); rebuildPreview(); updateSummary(); };
+    finBox.appendChild(b);
+  });
+
+  // Decorazioni
+  const decBox=document.getElementById('stepDecor');
+  decBox.innerHTML="";
+  // "Nessuna decorazione" toggle
+  const none=document.createElement('label');
+  none.className="check";
+  none.innerHTML=`<input type="checkbox" id="decNone" checked> Nessuna decorazione`;
+  none.querySelector('input').onchange=(ev)=>{
+    if(ev.target.checked){ state.decors=[]; decBox.querySelectorAll('input[data-dec]').forEach(c=>c.checked=false); }
+    syncFloral(); rebuildPreview(); updateSummary();
+  };
+  decBox.appendChild(none);
+  DECORS.forEach(d=>{
+    const lab=document.createElement('label');
+    lab.className="check";
+    lab.innerHTML=`<input type="checkbox" data-dec="${d.v}"> ${d.l}`;
+    lab.querySelector('input').onchange=(ev)=>{
+      if(ev.target.checked){ if(!state.decors.includes(d.v)) state.decors.push(d.v); document.getElementById('decNone').checked=false; }
+      else { state.decors=state.decors.filter(x=>x!==d.v); if(state.decors.length===0) document.getElementById('decNone').checked=true; }
+      syncFloral(); rebuildPreview(); updateSummary();
+    };
+    decBox.appendChild(lab);
+  });
+
+  // Maniglie
+  const hBox=document.getElementById('stepHandles');
+  hBox.innerHTML="";
+  HANDLES.forEach((hd,i)=>{
+    const b=document.createElement('button');
+    b.className="opt"+(i===0?" active":"");
+    b.textContent=hd.l; b.dataset.val=hd.v;
+    b.onclick=()=>{ state.handleColor=hd.c; state.handleLabel=hd.l; setActive(hBox,b); rebuildPreview(); updateSummary(); };
+    hBox.appendChild(b);
+  });
+
+  // Interno
+  const iBox=document.getElementById('stepInterior');
+  iBox.innerHTML="";
+  INTERIORS.forEach((it,i)=>{
+    const b=document.createElement('button');
+    b.className="opt"+(i===0?" active":"");
+    b.textContent=it.l; b.dataset.val=it.v;
+    b.onclick=()=>{ state.interior=it.v; state.interiorLabel=it.l; setActive(iBox,b); updateSummary(); };
+    iBox.appendChild(b);
+  });
+}
+
+function applyFinish(f){
+  state.finish=f.v; state.finishLabel=f.l;
+  state.rough=f.rough; state.metal=f.metal;
+  if(f.color!=null){ state.color=f.color; refreshWoodActive(); }
+}
+
+function setActive(container, btn){
+  container.querySelectorAll('.opt,.swatch').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function refreshWoodActive(){
+  document.querySelectorAll('#stepWood .swatch').forEach(b=>{
+    b.classList.toggle('active', parseInt(b.dataset.color)===state.color);
+  });
+}
+
+function setType(t, btn){
+  state.type=t;
+  if(btn){ document.querySelectorAll('#stepType .opt').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
+  document.getElementById('interiorField').style.display = t==="cofano"?"block":"none";
+  buildStepUI();
+  rebuildPreview();
+  updateSummary();
+}
+
+function syncFloral(){
+  document.getElementById('floralOverlay').classList.toggle('on', state.decors.includes('floreali'));
+}
+
+function togglePlaque(on){
+  state.plaqueOn=on;
+  document.getElementById('plaqueText').disabled=!on;
+  if(!on){ state.plaqueText=""; document.getElementById('plaqueText').value=""; }
+  rebuildPreview(); updateSummary();
+}
+function updatePlaqueText(v){ state.plaqueText=v; rebuildPreview(); updateSummary(); }
+
+// ============================================================
+// === SEZIONE: PREVIEW 3D CONFIGURATORE ===
+// ============================================================
+let pScene, pCamera, pRenderer, pControls, pObj, pAuto=true, pRaf;
+
+function initPreview(){
+  const wrap=document.getElementById('previewWrap');
+  const w=wrap.clientWidth, h=wrap.clientHeight;
+  pScene=new THREE.Scene();
+  addLights(pScene);
+  pCamera=new THREE.PerspectiveCamera(42, w/h, 0.1, 100);
+  pCamera.position.set(2.8,1.8,3.2);
+  pRenderer=new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+  pRenderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  pRenderer.setSize(w,h);
+  wrap.appendChild(pRenderer.domElement);
+  pControls=new THREE.OrbitControls(pCamera, pRenderer.domElement);
+  pControls.enableDamping=true;
+  rebuildPreview();
+  function loop(){
+    pRaf=requestAnimationFrame(loop);
+    if(pAuto && pObj){ pObj.rotation.y+=0.006; }
+    pControls.update();
+    pRenderer.render(pScene,pCamera);
+  }
+  loop();
+  window.addEventListener('resize', resizePreview);
+}
+
+function resizePreview(){
+  if(!pRenderer) return;
+  const wrap=document.getElementById('previewWrap');
+  const w=wrap.clientWidth, h=wrap.clientHeight;
+  pCamera.aspect=w/h; pCamera.updateProjectionMatrix();
+  pRenderer.setSize(w,h);
+}
+
+function rebuildPreview(){
+  if(!pScene) return;
+  if(pObj){ pScene.remove(pObj); pObj.traverse(c=>{ if(c.geometry)c.geometry.dispose(); if(c.material)c.material.dispose(); }); }
+  const opts={
+    color:state.color, rough:state.rough, metal:state.metal,
+    shape:state.shape, handleColor:state.handleColor,
+    decors:state.decors, plaqueText: state.plaqueOn?state.plaqueText:""
+  };
+  pObj = state.type==="urna"? buildUrna(opts) : buildCofano(opts);
+  pScene.add(pObj);
+}
+
+function toggleAutoRotate(){
+  pAuto=!pAuto;
+  document.getElementById('autoRotBtn').classList.toggle('active', pAuto);
+}
+
+function downloadScreenshot(){
+  if(!pRenderer) return;
+  pRenderer.render(pScene,pCamera);
+  const url=pRenderer.domElement.toDataURL("image/png");
+  const a=document.createElement('a');
+  a.href=url;
+  a.download="paolo-imeri-configurazione.png";
+  a.click();
+}
+
+// ============================================================
+// === SEZIONE: RIEPILOGO ===
+// ============================================================
+function updateSummary(){
+  const ul=document.getElementById('summaryList');
+  const shapeLabel=(SHAPES[state.type].find(s=>s.v===state.shape)||{}).l||"";
+  const decLabels = state.decors.length? state.decors.map(v=>(DECORS.find(d=>d.v===v)||{}).l).join(", ") : "Nessuna";
+  const rows=[
+    ["Tipo prodotto", state.type==="cofano"?"Cofano Funebre":"Urna Cineraria"],
+    ["Forma", shapeLabel],
+    ["Essenza", state.woodLabel],
+    ["Finitura", state.finishLabel],
+    ["Decorazioni", decLabels],
+    ["Maniglie", state.handleLabel],
+  ];
+  if(state.type==="cofano") rows.push(["Interno", state.interiorLabel]);
+  if(state.plaqueOn) rows.push(["Placca nominativa", state.plaqueText||"(da definire)"]);
+  ul.innerHTML=rows.map(r=>`<li><span>${r[0]}</span><span>${r[1]}</span></li>`).join("");
+}
+
+// ============================================================
+// === SEZIONE: MODALE PREVENTIVO ===
+// ============================================================
+function openModal(){
+  document.getElementById('modalForm').classList.remove('hidden');
+  document.getElementById('modalSuccess').classList.add('hidden');
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('open'); }
+function submitForm(){
+  document.getElementById('modalForm').classList.add('hidden');
+  document.getElementById('modalSuccess').classList.remove('hidden');
+}
+document.getElementById('modalOverlay').addEventListener('click',(e)=>{ if(e.target.id==='modalOverlay') closeModal(); });
+
+// === SEZIONE: NAVIGAZIONE ===
+function goTo(id){ document.getElementById(id).scrollIntoView({behavior:'smooth'}); }
+
+// ============================================================
+// === SEZIONE: INIT ===
+// ============================================================
+window.addEventListener('load', ()=>{
+  renderSubcatBar();
+  renderGallery();
+  buildStepUI();
+  initPreview();
+  updateSummary();
+});
+</script>
+</body>
+</html>
